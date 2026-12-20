@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>feelgoodspace — AI interior design from a photo</title>
+    <meta
+      name="description"
+      content="Upload a photo of your room, choose a design style, and see a calmer, more beautiful version of your space."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              background: "hsl(var(--background) / <alpha-value>)",
+              foreground: "hsl(var(--foreground) / <alpha-value>)",
+              card: "hsl(var(--card) / <alpha-value>)",
+              "card-foreground": "hsl(var(--card-foreground) / <alpha-value>)",
+              popover: "hsl(var(--popover) / <alpha-value>)",
+              "popover-foreground": "hsl(var(--popover-foreground) / <alpha-value>)",
+              primary: "hsl(var(--primary) / <alpha-value>)",
+              "primary-foreground": "hsl(var(--primary-foreground) / <alpha-value>)",
+              secondary: "hsl(var(--secondary) / <alpha-value>)",
+              "secondary-foreground": "hsl(var(--secondary-foreground) / <alpha-value>)",
+              muted: "hsl(var(--muted) / <alpha-value>)",
+              "muted-foreground": "hsl(var(--muted-foreground) / <alpha-value>)",
+              accent: "hsl(var(--accent) / <alpha-value>)",
+              "accent-foreground": "hsl(var(--accent-foreground) / <alpha-value>)",
+              destructive: "hsl(var(--destructive) / <alpha-value>)",
+              border: "hsl(var(--border) / <alpha-value>)",
+              input: "hsl(var(--input) / <alpha-value>)",
+              ring: "hsl(var(--ring) / <alpha-value>)",
+            },
+            borderRadius: {
+              lg: "var(--radius)",
+              md: "calc(var(--radius) - 2px)",
+              sm: "calc(var(--radius) - 4px)",
+            },
+            fontFamily: {
+              sans: ['"DM Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
+              serif: ['"Fraunces"', "ui-serif", "Georgia", "serif"],
+            },
+            boxShadow: {
+              soft: "0 18px 50px -24px rgba(62, 44, 32, 0.28)",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      :root {
+        --background: 36 38% 95%;
+        --foreground: 24 18% 16%;
+        --card: 36 42% 98%;
+        --card-foreground: 24 18% 16%;
+        --popover: 36 42% 98%;
+        --popover-foreground: 24 18% 16%;
+        --primary: 16 48% 46%;
+        --primary-foreground: 36 40% 98%;
+        --secondary: 32 24% 90%;
+        --secondary-foreground: 24 18% 18%;
+        --muted: 34 22% 91%;
+        --muted-foreground: 24 10% 40%;
+        --accent: 84 18% 36%;
+        --accent-foreground: 36 40% 98%;
+        --destructive: 0 62% 46%;
+        --border: 30 18% 84%;
+        --input: 30 18% 84%;
+        --ring: 16 48% 46%;
+        --radius: 0.9rem;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        font-size: 18px;
+      }
+
+      body {
+        background: hsl(var(--background));
+        color: hsl(var(--foreground));
+        font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+        font-size: 1.125rem;
+        line-height: 1.65;
+      }
+
+      [v-cloak] {
+        display: none;
+      }
+
+      .grain {
+        background-image:
+          radial-gradient(circle at 12% 8%, rgba(196, 101, 74, 0.08), transparent 28%),
+          radial-gradient(circle at 88% 0%, rgba(107, 127, 90, 0.1), transparent 26%),
+          linear-gradient(180deg, rgba(255, 252, 247, 0.7), transparent 42%);
+      }
+
+      .compare {
+        touch-action: none;
+        user-select: none;
+        cursor: ew-resize;
+      }
+
+      .compare-handle {
+        transform: translateX(-50%);
+      }
+    </style>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  </head>
+  <body>
+    <div id="app" v-cloak class="min-h-screen grain">
+      <header class="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
+        <div class="mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <a href="#top" class="flex items-center gap-2.5">
+            <span
+              class="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground"
+              aria-hidden="true"
+            >f</span>
+            <span class="font-serif text-2xl tracking-tight">feelgoodspace</span>
+          </a>
+
+          <nav class="hidden items-center gap-7 text-base text-muted-foreground md:flex">
+            <a href="#how" class="transition hover:text-foreground">How it works</a>
+            <a href="#styles" class="transition hover:text-foreground">Styles</a>
+            <a href="#faq" class="transition hover:text-foreground">FAQ</a>
+          </nav>
+
+          <div class="hidden items-center gap-2 md:flex">
+            <button
+              type="button"
+              class="inline-flex h-11 items-center rounded-md px-4 text-base font-medium text-foreground transition hover:bg-secondary"
+            >
+              Log in
+            </button>
+            <a
+              href="#top"
+              class="inline-flex h-11 items-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground shadow-sm transition hover:opacity-90"
+            >
+              Start designing
+            </a>
+          </div>
+
+          <button
+            type="button"
+            class="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-card md:hidden"
+            :aria-expanded="mobileOpen ? 'true' : 'false'"
+            :aria-label="mobileOpen ? 'Close menu' : 'Open menu'"
+            @click="mobileOpen = !mobileOpen"
+          >
+            <span class="sr-only">Menu</span>
+            <svg v-if="!mobileOpen" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+            <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <div v-if="mobileOpen" class="border-t border-border bg-card px-4 py-4 md:hidden">
+          <nav class="flex flex-col gap-3 text-base">
+            <a href="#how" class="rounded-md px-2 py-2 hover:bg-secondary" @click="mobileOpen = false">How it works</a>
+            <a href="#styles" class="rounded-md px-2 py-2 hover:bg-secondary" @click="mobileOpen = false">Styles</a>
+            <a href="#faq" class="rounded-md px-2 py-2 hover:bg-secondary" @click="mobileOpen = false">FAQ</a>
+            <button type="button" class="rounded-md px-2 py-2 text-left hover:bg-secondary">Log in</button>
+            <a
+              href="#top"
+              class="inline-flex h-12 items-center justify-center rounded-md bg-primary px-4 text-base font-medium text-primary-foreground"
+              @click="mobileOpen = false"
+            >
+              Start designing
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      <main id="top">
+        <section class="mx-auto max-w-6xl px-4 pb-16 pt-12 text-center sm:px-6 lg:pt-16">
+          <h1 class="mx-auto max-w-4xl font-serif text-5xl leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
+            Turn a photo of your room into a space that feels like you.
+          </h1>
+          <p class="mx-auto mt-5 max-w-2xl text-xl leading-8 text-muted-foreground sm:text-2xl">
+            Upload a picture of your space and preview a calmer, more considered interior.
+          </p>
+
+          <div class="mt-8 flex flex-col items-center">
+            <label
+              class="inline-flex h-14 cursor-pointer items-center justify-center rounded-full bg-primary px-8 text-lg font-medium text-primary-foreground shadow-soft transition hover:opacity-90"
+              @dragenter.prevent="isDragging = true"
+              @dragover.prevent="isDragging = true"
+              @dragleave.prevent="isDragging = false"
+              @drop.prevent="onDrop"
+            >
+              <input
+                ref="fileInput"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="sr-only"
+                @change="onFileChange"
+              />
+              {{ previewUrl ? "Replace space photo" : "Upload your space" }}
+            </label>
+            <p v-if="fileName" class="mt-3 text-base text-muted-foreground">{{ fileName }}</p>
+            <p v-if="notice" class="mt-2 text-base text-primary">{{ notice }}</p>
+          </div>
+
+          <p class="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-lg text-foreground sm:text-xl">
+            <span>⭐ 4.5 user rating</span>
+            <span>🏠 200+ spaces transformed</span>
+          </p>
+
+          <div
+            ref="slider"
+            class="compare relative mx-auto mt-10 aspect-[4/5] w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-card shadow-soft sm:aspect-[16/10] lg:aspect-[16/9]"
+            role="slider"
+            tabindex="0"
+            aria-label="Before and after comparison"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-valuenow="Math.round(sliderPos)"
+            @pointerdown="startSlide"
+            @pointermove="moveSlide"
+            @pointerup="endSlide"
+            @pointercancel="endSlide"
+            @keydown.left.prevent="nudgeSlider(-4)"
+            @keydown.right.prevent="nudgeSlider(4)"
+          >
+            <img
+              :src="selectedStyleImage"
+              :alt="selectedStyleName + ' redesigned interior'"
+              class="absolute inset-0 h-full w-full object-cover"
+              draggable="false"
+            />
+            <img
+              :src="previewUrl || beforeImage"
+              alt="Original room"
+              class="absolute inset-0 h-full w-full object-cover"
+              :style="{ clipPath: 'inset(0 ' + (100 - sliderPos) + '% 0 0)' }"
+              draggable="false"
+            />
+            <span class="absolute left-4 top-4 rounded-full bg-card/90 px-3 py-1.5 text-base font-medium">Before</span>
+            <span class="absolute right-4 top-4 rounded-full bg-primary px-3 py-1.5 text-base font-medium text-primary-foreground">
+              After · {{ selectedStyleName }}
+            </span>
+            <div
+              class="compare-handle absolute inset-y-0 z-10 w-1 bg-white shadow-[0_0_0_1px_rgba(42,36,31,0.18)]"
+              :style="{ left: sliderPos + '%' }"
+            >
+              <span class="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-lg shadow-soft">
+                ↔
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="border-y border-border/70 bg-card/60">
+          <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-5 text-lg text-muted-foreground sm:px-6">
+            <span class="font-medium text-foreground">Made for</span>
+            <span>Homeowners</span>
+            <span>Renters</span>
+            <span>Real estate</span>
+            <span>Interior designers</span>
+            <span>Stagers</span>
+          </div>
+        </section>
+
+        <section id="how" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-20 sm:px-6">
+          <div class="mx-auto max-w-3xl text-center">
+            <p class="text-base font-medium uppercase tracking-[0.18em] text-muted-foreground">How it works</p>
+            <h2 class="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">Three quiet steps from photo to finished room</h2>
+            <p class="mt-3 text-xl text-muted-foreground">Keep the architecture. Refresh the mood, furniture, and materials.</p>
+          </div>
+          <div class="mt-12 grid gap-5 md:grid-cols-3">
+            <article
+              v-for="(step, index) in steps"
+              :key="step.title"
+              class="rounded-lg border border-border bg-card p-6 shadow-sm"
+            >
+              <span class="flex h-12 w-12 items-center justify-center rounded-full bg-secondary font-serif text-2xl">{{ index + 1 }}</span>
+              <h3 class="mt-5 font-serif text-3xl">{{ step.title }}</h3>
+              <p class="mt-2 text-lg leading-8 text-muted-foreground">{{ step.copy }}</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="styles" class="scroll-mt-24 bg-card/50 py-20">
+          <div class="mx-auto max-w-6xl px-4 sm:px-6">
+            <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p class="text-base font-medium uppercase tracking-[0.18em] text-muted-foreground">Styles</p>
+                <h2 class="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">Explore looks on a room like yours</h2>
+              </div>
+              <p class="max-w-md text-lg leading-8 text-muted-foreground">
+                Tap a style to preview it in the hero. From quiet Scandinavian rooms to richer luxury interiors.
+              </p>
+            </div>
+            <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <button
+                v-for="style in styles"
+                :key="style.id"
+                type="button"
+                class="group overflow-hidden rounded-lg border bg-card text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-soft"
+                :class="selectedStyle === style.id ? 'border-primary' : 'border-border'"
+                @click="selectStyle(style.id, true)"
+              >
+                <img :src="style.image" :alt="style.name + ' interior'" class="h-44 w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+                <div class="flex items-center justify-between px-4 py-3">
+                  <div>
+                    <p class="text-lg font-medium">{{ style.name }}</p>
+                    <p class="text-base text-muted-foreground">{{ style.note }}</p>
+                  </div>
+                  <span
+                    v-if="selectedStyle === style.id"
+                    class="rounded-full bg-primary/10 px-2.5 py-1 text-base font-medium text-primary"
+                  >Selected</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+          <div class="mx-auto max-w-2xl text-center">
+            <p class="text-base font-medium uppercase tracking-[0.18em] text-muted-foreground">Why feelgoodspace</p>
+            <h2 class="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">Designed to feel calm, useful, and real</h2>
+          </div>
+          <div class="mt-12 grid gap-5 md:grid-cols-2">
+            <article
+              v-for="feature in features"
+              :key="feature.title"
+              class="rounded-lg border border-border bg-card p-6"
+            >
+              <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-md bg-secondary text-primary">
+                <span class="font-serif text-xl">{{ feature.mark }}</span>
+              </div>
+              <h3 class="font-serif text-3xl">{{ feature.title }}</h3>
+              <p class="mt-2 text-lg leading-8 text-muted-foreground">{{ feature.copy }}</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="border-y border-border/70 bg-card/50 py-20">
+          <div class="mx-auto max-w-6xl px-4 sm:px-6">
+            <div class="mx-auto max-w-2xl text-center">
+              <p class="text-base font-medium uppercase tracking-[0.18em] text-muted-foreground">Who it is for</p>
+              <h2 class="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">A clearer way to try a room before you change it</h2>
+            </div>
+            <div class="mt-12 grid gap-5 lg:grid-cols-3">
+              <article
+                v-for="audience in audiences"
+                :key="audience.title"
+                class="overflow-hidden rounded-lg border border-border bg-card"
+              >
+                <img :src="audience.image" :alt="audience.title" class="h-48 w-full object-cover" />
+                <div class="p-6">
+                  <p class="text-base font-medium uppercase tracking-[0.16em] text-accent">{{ audience.kicker }}</p>
+                  <h3 class="mt-2 font-serif text-3xl">{{ audience.title }}</h3>
+                  <p class="mt-2 text-lg leading-8 text-muted-foreground">{{ audience.copy }}</p>
+                  <ul class="mt-4 space-y-2 text-lg text-foreground">
+                    <li v-for="item in audience.points" :key="item" class="flex gap-2">
+                      <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"></span>
+                      <span>{{ item }}</span>
+                    </li>
+                  </ul>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section id="faq" class="mx-auto max-w-3xl scroll-mt-24 px-4 py-20 sm:px-6">
+          <div class="text-center">
+            <p class="text-base font-medium uppercase tracking-[0.18em] text-muted-foreground">FAQ</p>
+            <h2 class="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">Questions, answered simply</h2>
+          </div>
+          <div class="mt-10 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+            <div v-for="(item, index) in faqs" :key="item.q">
+              <button
+                type="button"
+                class="flex w-full items-center justify-between gap-4 px-5 py-5 text-left text-xl"
+                :aria-expanded="openFaq === index ? 'true' : 'false'"
+                @click="toggleFaq(index)"
+              >
+                <span class="font-medium">{{ item.q }}</span>
+                <span class="text-2xl leading-none text-muted-foreground">{{ openFaq === index ? "−" : "+" }}</span>
+              </button>
+              <p v-if="openFaq === index" class="px-5 pb-5 text-lg leading-8 text-muted-foreground">{{ item.a }}</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="px-4 pb-20 sm:px-6">
+          <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 overflow-hidden rounded-lg border border-border bg-secondary px-6 py-10 sm:px-10 md:flex-row md:items-center">
+            <div>
+              <h2 class="font-serif text-4xl tracking-tight sm:text-5xl">Start designing your space</h2>
+              <p class="mt-3 max-w-xl text-lg text-muted-foreground">
+                Upload a room photo, pick a style, and see a more finished version of the place you already live in.
+              </p>
+            </div>
+            <a
+              href="#top"
+              class="inline-flex h-12 items-center rounded-md bg-primary px-6 text-lg font-medium text-primary-foreground transition hover:opacity-90"
+            >
+              Design this space
+            </a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="border-t border-border bg-foreground text-background">
+        <div class="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
+          <div>
+            <p class="font-serif text-2xl">feelgoodspace</p>
+            <p class="mt-2 max-w-sm text-lg text-background/70">
+              AI interior design from a photo of your own space.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-x-8 gap-y-3 text-lg text-background/80">
+            <a href="#how" class="hover:text-background">How it works</a>
+            <a href="#styles" class="hover:text-background">Styles</a>
+            <a href="#faq" class="hover:text-background">FAQ</a>
+            <a href="#top" class="hover:text-background">Privacy</a>
+            <a href="#top" class="hover:text-background">Terms</a>
+          </div>
+        </div>
+        <div class="border-t border-background/10">
+          <p class="mx-auto max-w-6xl px-4 py-4 text-base text-background/60 sm:px-6">© 2026 feelgoodspace</p>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      const { createApp } = Vue;
+
+      createApp({
+        data() {
+          return {
+            mobileOpen: false,
+            isDragging: false,
+            previewUrl: "",
+            fileName: "",
+            notice: "",
+            selectedStyle: "scandinavian",
+            openFaq: 0,
+            sliderPos: 50,
+            sliding: false,
+            beforeImage:
+              "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80",
+            styles: [
+              {
+                id: "scandinavian",
+                name: "Scandinavian",
+                note: "Light woods, soft textiles",
+                image:
+                  "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1200&q=80",
+              },
+              {
+                id: "modern",
+                name: "Modern",
+                note: "Clean lines, quiet contrast",
+                image:
+                  "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=80",
+              },
+              {
+                id: "japandi",
+                name: "Japandi",
+                note: "Warm minimal, natural calm",
+                image:
+                  "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=80",
+              },
+              {
+                id: "midcentury",
+                name: "Mid-century",
+                note: "Walnut, geometry, ease",
+                image:
+                  "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1200&q=80",
+              },
+              {
+                id: "coastal",
+                name: "Coastal",
+                note: "Airy, pale, relaxed",
+                image:
+                  "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=80",
+              },
+              {
+                id: "minimal",
+                name: "Minimal",
+                note: "Fewer pieces, more space",
+                image:
+                  "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80",
+              },
+              {
+                id: "bohemian",
+                name: "Bohemian",
+                note: "Layered, collected, warm",
+                image:
+                  "https://images.unsplash.com/photo-1615529182904-14819c35db37?auto=format&fit=crop&w=1200&q=80",
+              },
+              {
+                id: "luxury",
+                name: "Luxury",
+                note: "Richer materials, softer light",
+                image:
+                  "https://images.unsplash.com/photo-1600210491892-03d54c0aaf87?auto=format&fit=crop&w=1200&q=80",
+              },
+            ],
+            steps: [
+              {
+                title: "Upload a photo",
+                copy: "Use a phone photo of the room as it is today. Daylight and a clear view of the walls help the preview feel grounded.",
+              },
+              {
+                title: "Choose a style",
+                copy: "Pick a look and the mood you want. Scandinavian, Japandi, coastal, and more are ready to try.",
+              },
+              {
+                title: "See the redesigned space",
+                copy: "Preview a finished interior that keeps the bones of the room while refreshing furniture, color, and materials.",
+              },
+            ],
+            features: [
+              {
+                mark: "01",
+                title: "Keep the room layout",
+                copy: "Windows, walls, and the overall shape of the space stay recognizable so the result still feels like your home.",
+              },
+              {
+                mark: "02",
+                title: "Photoreal materials",
+                copy: "Wood, linen, stone, and daylight are treated like a real interior photo, not a plastic mockup.",
+              },
+              {
+                mark: "03",
+                title: "Restyle in seconds",
+                copy: "Liked the room but not the mood? Switch styles and compare directions without starting from a blank page.",
+              },
+              {
+                mark: "04",
+                title: "Ready to share",
+                copy: "Use the preview to decide on furniture, talk with a designer, or show a listing a more finished look.",
+              },
+            ],
+            audiences: [
+              {
+                kicker: "Homeowners & renters",
+                title: "Refresh before you buy",
+                copy: "Try a new direction for the room you already have, then decide what is worth changing.",
+                image:
+                  "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=1200&q=80",
+                points: [
+                  "See furniture ideas in your own space",
+                  "Compare calm and richer styles",
+                  "Plan a weekend refresh with more confidence",
+                ],
+              },
+              {
+                kicker: "Real estate",
+                title: "Help people picture the home",
+                copy: "Show a vacant or tired room as a warmer, more livable interior.",
+                image:
+                  "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80",
+                points: [
+                  "Stage empty rooms visually",
+                  "Share options with clients quickly",
+                  "Keep the architecture honest",
+                ],
+              },
+              {
+                kicker: "Designers & stagers",
+                title: "Move from idea to image",
+                copy: "Use feelgoodspace as a fast first pass, then refine the direction with your own eye.",
+                image:
+                  "https://images.unsplash.com/photo-1618220179428-22790b461013?auto=format&fit=crop&w=1200&q=80",
+                points: [
+                  "Explore looks during a client call",
+                  "Collect a few directions from one photo",
+                  "Keep the conversation visual",
+                ],
+              },
+            ],
+            faqs: [
+              {
+                q: "What is feelgoodspace?",
+                a: "feelgoodspace is an AI interior design studio. You upload a photo of a room, choose a style, and preview a redesigned version of that same space.",
+              },
+              {
+                q: "How does it work?",
+                a: "Upload a photo, choose a room type and style, then preview a redesigned version of the same space.",
+              },
+              {
+                q: "What photos work best?",
+                a: "Use a sharp, well-lit photo that shows the full room. Avoid heavy blur, extreme angles, and very dark images.",
+              },
+              {
+                q: "Does it work on phones?",
+                a: "Yes. The studio is designed for phones, tablets, and laptops in a modern browser.",
+              },
+              {
+                q: "Is my photo private?",
+                a: "Your photos stay on your device in this preview. Nothing is sent to a server from this page.",
+              },
+            ],
+          };
+        },
+        computed: {
+          selectedStyleName() {
+            const match = this.styles.find((style) => style.id === this.selectedStyle);
+            return match ? match.name : "Scandinavian";
+          },
+          selectedStyleImage() {
+            const match = this.styles.find((style) => style.id === this.selectedStyle);
+            return match ? match.image : this.styles[0].image;
+          },
+        },
+        methods: {
+          selectStyle(id, scrollToTop) {
+            this.selectedStyle = id;
+            this.notice = "";
+            if (scrollToTop) {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          },
+          toggleFaq(index) {
+            this.openFaq = this.openFaq === index ? -1 : index;
+          },
+          onFileChange(event) {
+            const file = event.target.files && event.target.files[0];
+            this.setPreview(file);
+          },
+          onDrop(event) {
+            this.isDragging = false;
+            const file = event.dataTransfer.files && event.dataTransfer.files[0];
+            this.setPreview(file);
+          },
+          setPreview(file) {
+            if (!file || !file.type.startsWith("image/")) {
+              this.notice = "Please choose a JPG, PNG, or WEBP photo.";
+              return;
+            }
+            if (this.previewUrl) {
+              URL.revokeObjectURL(this.previewUrl);
+            }
+            this.previewUrl = URL.createObjectURL(file);
+            this.fileName = file.name;
+            this.notice = "";
+          },
+          startSlide(event) {
+            this.sliding = true;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            this.updateSlider(event);
+          },
+          moveSlide(event) {
+            if (!this.sliding) return;
+            this.updateSlider(event);
+          },
+          endSlide() {
+            this.sliding = false;
+          },
+          updateSlider(event) {
+            const slider = this.$refs.slider;
+            if (!slider) return;
+            const rect = slider.getBoundingClientRect();
+            const next = ((event.clientX - rect.left) / rect.width) * 100;
+            this.sliderPos = Math.min(98, Math.max(2, next));
+          },
+          nudgeSlider(delta) {
+            this.sliderPos = Math.min(98, Math.max(2, this.sliderPos + delta));
+          },
+        },
+      }).mount("#app");
+    </script>
+  </body>
+</html>
