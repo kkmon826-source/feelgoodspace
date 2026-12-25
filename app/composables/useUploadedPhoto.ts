@@ -1,14 +1,25 @@
 export function useUploadedPhoto() {
   const url = useState("uploaded-photo-url", () => "");
   const name = useState("uploaded-photo-name", () => "");
+  const file = useState<File | null>("uploaded-photo-file", () => null);
 
-  function setPhoto(file: File) {
+  function setPhoto(next: File) {
     if (url.value) {
       URL.revokeObjectURL(url.value);
     }
-    url.value = URL.createObjectURL(file);
-    name.value = file.name;
+    url.value = URL.createObjectURL(next);
+    name.value = next.name;
+    file.value = next;
   }
 
-  return { url, name, setPhoto };
+  function clearPhoto() {
+    if (url.value) {
+      URL.revokeObjectURL(url.value);
+    }
+    url.value = "";
+    name.value = "";
+    file.value = null;
+  }
+
+  return { url, name, file, setPhoto, clearPhoto };
 }

@@ -11,7 +11,9 @@ const menuItems = [
 ];
 
 function isActive(path) {
-  if (path === "/dashboard") return route.path === "/dashboard";
+  if (path === "/dashboard") {
+    return route.path === "/dashboard" || route.path.startsWith("/dashboard/projects/");
+  }
   return route.path === path;
 }
 

@@ -8,51 +8,23 @@ useHead({
   title: "Past Projects — FeelGoodSpace",
 });
 
-const selectedStyle = useSelectedStyle();
+const { data, pending, error, refresh } = await useAsyncData("dashboard-projects", () =>
+  useRequestFetch()("/api/projects"),
+);
 
-const projects = [
-  {
-    title: "Living room, morning light",
-    style: "Minimalist",
-    date: "Dec 18, 2026",
-    image: "/image/minimalist.avif",
-  },
-  {
-    title: "Open-plan apartment",
-    style: "Scandinavian",
-    date: "Dec 12, 2026",
-    image: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80",
-  },
-  {
-    title: "Soft lounge seating",
-    style: "Japandi",
-    date: "Dec 8, 2026",
-    image: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=80",
-  },
-  {
-    title: "Quiet bedroom",
-    style: "Coastal",
-    date: "Nov 29, 2026",
-    image: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=80",
-  },
-  {
-    title: "Walnut living space",
-    style: "Mid-century",
-    date: "Nov 21, 2026",
-    image: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1200&q=80",
-  },
-  {
-    title: "Sample room photo",
-    style: "Modern",
-    date: "Nov 14, 2026",
-    image: "/image/original.jpg",
-  },
-];
+const projects = computed(() => data.value?.projects ?? []);
 
-async function openProject(project) {
-  selectedStyle.value = project.style;
-  await navigateTo("/preview");
+function formatDate(value) {
+  return new Date(value).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
+
+onMounted(() => {
+  refresh();
+});
 </script>
 
 <template>
@@ -73,20 +45,44 @@ async function openProject(project) {
       </NuxtLink>
     </div>
 
-    <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <button
-        v-for="project in projects"
-        :key="project.title"
-        type="button"
-        class="overflow-hidden rounded-[1.4rem] border border-border bg-card text-left shadow-soft transition hover:border-primary/40"
-        @click="openProject(project)"
+    <p v-if="pending" class="mt-8 text-lg text-muted-foreground">Loading your projects…</p>
+    <p v-else-if="error" class="mt-8 text-lg text-primary">Could not load your projects.</p>
+    <div
+      v-else-if="!projects.length"
+      class="mt-8 rounded-[1.4rem] border border-border bg-card px-6 py-10 text-center shadow-soft"
+    >
+      <p class="text-lg text-muted-foreground">No previews yet. Upload a room photo to start.</p>
+      <NuxtLink
+        to="/dashboard/new"
+        class="mt-5 inline-flex h-12 items-center justify-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground"
       >
-        <img :src="project.image" :alt="project.title" class="h-44 w-full object-cover" />
+        New Project
+      </NuxtLink>
+    </div>
+
+    <div v-else class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <NuxtLink
+        v-for="project in projects"
+        :key="project.id"
+        :to="'/dashboard/projects/' + project.id"
+        class="overflow-hidden rounded-[1.4rem] border border-border bg-card text-left shadow-soft transition hover:border-primary/40"
+      >
+        <img
+          :src="project.resultUrl || project.originalUrl"
+          :alt="project.style + ' preview'"
+          class="h-44 w-full object-cover"
+        />
         <div class="px-4 py-4">
-          <p class="font-medium">{{ project.title }}</p>
-          <p class="mt-1 text-base text-muted-foreground">{{ project.style }} · {{ project.date }}</p>
+          <p class="font-medium">{{ project.style }} room</p>
+          <p class="mt-1 text-base text-muted-foreground">
+            {{
+              project.status === "processing"
+                ? "AI generating…"
+                : project.style + " · " + formatDate(project.createdAt)
+            }}
+          </p>
         </div>
-      </button>
+      </NuxtLink>
     </div>
   </main>
 </template>

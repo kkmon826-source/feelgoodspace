@@ -6,6 +6,7 @@ useHead({
 const route = useRoute();
 const uploadRequest = useUploadRequest();
 const { setPhoto } = useUploadedPhoto();
+const { isLoggedIn } = await useAuth();
 
 const fileInput = ref(null);
 const slider = ref(null);
@@ -339,7 +340,7 @@ async function setPreview(file) {
   }
   setPhoto(file);
   notice.value = "";
-  await navigateTo("/studio");
+  await navigateTo(isLoggedIn.value ? "/dashboard/new" : "/studio");
 }
 
 function startSlide(event) {
