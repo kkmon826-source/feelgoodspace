@@ -1,6 +1,7 @@
 <script setup>
 const route = useRoute();
 const credits = useAccountCredits();
+const { logout } = await useAuth();
 const menuOpen = ref(false);
 
 const menuItems = [
@@ -16,6 +17,7 @@ function isActive(path) {
 
 async function signOut() {
   menuOpen.value = false;
+  await logout();
   await navigateTo("/login");
 }
 

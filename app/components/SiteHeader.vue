@@ -2,6 +2,7 @@
 const route = useRoute();
 const { mobileOpen, goToSection, goHome } = useSiteNavigation();
 const uploadRequest = useUploadRequest();
+const { user, isLoggedIn, logout } = await useAuth();
 
 const navItems = [
   { hash: "#features", label: "Features" },
@@ -19,6 +20,12 @@ async function openUpload() {
   }
 
   uploadRequest.value += 1;
+}
+
+async function onLogout() {
+  mobileOpen.value = false;
+  await logout();
+  await navigateTo("/login");
 }
 
 watch(
@@ -51,19 +58,37 @@ watch(
       </nav>
 
       <div class="hidden items-center gap-2 md:flex">
-        <NuxtLink
-          to="/login"
-          class="inline-flex h-11 items-center rounded-md px-4 text-base font-medium text-foreground transition hover:bg-secondary"
-        >
-          Log in
-        </NuxtLink>
-        <button
-          type="button"
-          class="inline-flex h-11 items-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground shadow-sm transition hover:opacity-90"
-          @click="openUpload"
-        >
-          Upload photo
-        </button>
+        <template v-if="isLoggedIn">
+          <span class="max-w-[12rem] truncate px-2 text-base text-muted-foreground">{{ user?.email }}</span>
+          <NuxtLink
+            to="/dashboard"
+            class="inline-flex h-11 items-center rounded-md px-4 text-base font-medium text-foreground transition hover:bg-secondary"
+          >
+            Dashboard
+          </NuxtLink>
+          <button
+            type="button"
+            class="inline-flex h-11 items-center rounded-md px-4 text-base font-medium text-foreground transition hover:bg-secondary"
+            @click="onLogout"
+          >
+            Log out
+          </button>
+        </template>
+        <template v-else>
+          <NuxtLink
+            to="/login"
+            class="inline-flex h-11 items-center rounded-md px-4 text-base font-medium text-foreground transition hover:bg-secondary"
+          >
+            Log in
+          </NuxtLink>
+          <button
+            type="button"
+            class="inline-flex h-11 items-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground shadow-sm transition hover:opacity-90"
+            @click="openUpload"
+          >
+            Upload photo
+          </button>
+        </template>
       </div>
 
       <button
@@ -92,14 +117,27 @@ watch(
           class="rounded-md px-2 py-2 hover:bg-secondary"
           @click.prevent="goToSection(item.hash)"
         >{{ item.label }}</a>
-        <NuxtLink to="/login" class="rounded-md px-2 py-2 hover:bg-secondary">Log in</NuxtLink>
-        <button
-          type="button"
-          class="inline-flex h-12 items-center justify-center rounded-md bg-primary px-4 text-base font-medium text-primary-foreground"
-          @click="openUpload"
-        >
-          Upload photo
-        </button>
+        <template v-if="isLoggedIn">
+          <p class="px-2 py-2 text-muted-foreground">{{ user?.email }}</p>
+          <NuxtLink to="/dashboard" class="rounded-md px-2 py-2 hover:bg-secondary">Dashboard</NuxtLink>
+          <button
+            type="button"
+            class="rounded-md px-2 py-2 text-left hover:bg-secondary"
+            @click="onLogout"
+          >
+            Log out
+          </button>
+        </template>
+        <template v-else>
+          <NuxtLink to="/login" class="rounded-md px-2 py-2 hover:bg-secondary">Log in</NuxtLink>
+          <button
+            type="button"
+            class="inline-flex h-12 items-center justify-center rounded-md bg-primary px-4 text-base font-medium text-primary-foreground"
+            @click="openUpload"
+          >
+            Upload photo
+          </button>
+        </template>
       </nav>
     </div>
   </header>

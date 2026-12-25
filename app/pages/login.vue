@@ -1,16 +1,36 @@
 <script setup>
+definePageMeta({
+  middleware: "guest",
+});
+
 useHead({
   title: "Log in — FeelGoodSpace",
 });
+
+const { login, reload } = await useAuth();
 
 const email = ref("");
 const password = ref("");
 const remember = ref(false);
 const notice = ref("");
+const submitting = ref(false);
 
 async function onSubmit() {
   notice.value = "";
-  await navigateTo("/dashboard");
+  submitting.value = true;
+
+  try {
+    await login(email.value, password.value);
+    await reload();
+    await navigateTo("/dashboard");
+  } catch (error) {
+    notice.value =
+      error?.data?.statusMessage ||
+      error?.statusMessage ||
+      "Could not log in. Check your email and password.";
+  } finally {
+    submitting.value = false;
+  }
 }
 </script>
 
@@ -20,7 +40,7 @@ async function onSubmit() {
       <p class="text-base font-medium uppercase tracking-[0.18em] text-muted-foreground">Account</p>
       <h1 class="mt-3 font-serif text-4xl tracking-tight sm:text-5xl">Log in</h1>
       <p class="mt-4 text-lg leading-8 text-muted-foreground">
-        Sign in to keep your room previews together. This page is layout only for now.
+        Sign in to keep your room previews together.
       </p>
 
       <form
@@ -34,6 +54,7 @@ async function onSubmit() {
             type="email"
             name="email"
             autocomplete="email"
+            required
             placeholder="you@example.com"
             class="mt-2 h-12 w-full rounded-md border border-input bg-background px-4 text-base outline-none transition focus:border-ring"
           />
@@ -52,6 +73,7 @@ async function onSubmit() {
             type="password"
             name="password"
             autocomplete="current-password"
+            required
             placeholder="Your password"
             class="mt-2 h-12 w-full rounded-md border border-input bg-background px-4 text-base outline-none transition focus:border-ring"
           />
@@ -69,9 +91,10 @@ async function onSubmit() {
 
         <button
           type="submit"
-          class="mt-6 inline-flex h-12 w-full items-center justify-center rounded-md bg-primary px-6 text-base font-medium text-primary-foreground shadow-sm transition hover:opacity-90"
+          class="mt-6 inline-flex h-12 w-full items-center justify-center rounded-md bg-primary px-6 text-base font-medium text-primary-foreground shadow-sm transition hover:opacity-90 disabled:opacity-60"
+          :disabled="submitting"
         >
-          Log in
+          {{ submitting ? "Logging in…" : "Log in" }}
         </button>
         <p v-if="notice" class="mt-3 text-base text-muted-foreground">{{ notice }}</p>
       </form>

@@ -1,3 +1,3 @@
 export function useAccountCredits() {
-  return useState("account-credits", () => 12);
+  return useState("account-credits", () => 0);
 }

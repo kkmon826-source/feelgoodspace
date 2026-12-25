@@ -1,6 +1,7 @@
 <script setup>
 definePageMeta({
   layout: "dashboard",
+  middleware: "auth",
 });
 
 useHead({
@@ -8,8 +9,16 @@ useHead({
 });
 
 const credits = useAccountCredits();
-const email = ref("you@example.com");
+const { user } = await useAuth();
+const email = ref(user.value?.email ?? "");
 const notice = ref("");
+
+watch(
+  () => user.value?.email,
+  (value) => {
+    if (value) email.value = value;
+  },
+);
 
 function saveSettings() {
   notice.value = "This settings page is a layout preview. Changes are not saved yet.";
