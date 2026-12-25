@@ -4,9 +4,9 @@ useHead({
 });
 
 const { url, name, setPhoto } = useUploadedPhoto();
+const selectedStyle = useSelectedStyle();
 
 const fileInput = ref(null);
-const selectedStyle = ref("");
 const notice = ref("");
 const fallbackImage = "/image/original.jpg";
 
@@ -40,12 +40,12 @@ function onFileChange(event) {
   input.value = "";
 }
 
-function startDesign() {
+async function startDesign() {
   if (!selectedStyle.value) {
     notice.value = "Choose a design style before you start.";
     return;
   }
-  notice.value = "This studio is a layout preview. Design generation is not connected yet.";
+  await navigateTo("/preview");
 }
 </script>
 
