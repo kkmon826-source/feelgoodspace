@@ -34,8 +34,29 @@ const styleName = computed(() => selectedStyle.value || "Minimalist");
 const resultSrc = computed(() => styleResults[styleName.value] || styleResults.Minimalist);
 
 let scanFrame = 0;
+let pricingTimer = 0;
+
+function clearPricingTimer() {
+  if (pricingTimer) {
+    window.clearTimeout(pricingTimer);
+    pricingTimer = 0;
+  }
+}
+
+function openPricing() {
+  clearPricingTimer();
+  navigateTo("/pricing");
+}
+
+function schedulePricing() {
+  clearPricingTimer();
+  pricingTimer = window.setTimeout(() => {
+    navigateTo("/pricing");
+  }, 1600);
+}
 
 function startSlide(event) {
+  clearPricingTimer();
   sliding.value = true;
   event.currentTarget.setPointerCapture(event.pointerId);
   updateSlider(event);
@@ -58,6 +79,7 @@ function updateSlider(event) {
 }
 
 function nudgeSlider(delta) {
+  clearPricingTimer();
   sliderPos.value = Math.min(98, Math.max(2, sliderPos.value + delta));
 }
 
@@ -135,6 +157,7 @@ function runScan() {
   if (reduceMotion) {
     scanProgress.value = 100;
     scanning.value = false;
+    schedulePricing();
     return;
   }
 
@@ -149,6 +172,7 @@ function runScan() {
       return;
     }
     scanning.value = false;
+    schedulePricing();
   };
 
   scanProgress.value = 0;
@@ -167,6 +191,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   if (scanFrame) window.cancelAnimationFrame(scanFrame);
+  clearPricingTimer();
 });
 </script>
 
@@ -183,12 +208,22 @@ onBeforeUnmount(() => {
           Potential {{ potential }}
         </p>
       </div>
-      <NuxtLink
-        to="/studio"
-        class="inline-flex h-12 items-center justify-center rounded-md border border-border bg-card px-5 text-base font-medium transition hover:bg-secondary"
-      >
-        Change style
-      </NuxtLink>
+      <div class="flex flex-wrap gap-2">
+        <NuxtLink
+          to="/studio"
+          class="inline-flex h-12 items-center justify-center rounded-md border border-border bg-card px-5 text-base font-medium transition hover:bg-secondary"
+        >
+          Change style
+        </NuxtLink>
+        <button
+          v-if="!scanning"
+          type="button"
+          class="inline-flex h-12 items-center justify-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground transition hover:opacity-90"
+          @click="openPricing"
+        >
+          Choose a plan
+        </button>
+      </div>
     </div>
 
     <section class="preview-board mx-auto mt-8 max-w-4xl rounded-[1.6rem] bg-white px-4 py-5 shadow-[0_18px_50px_-28px_rgba(37,70,120,0.28)] sm:px-5 sm:py-6">

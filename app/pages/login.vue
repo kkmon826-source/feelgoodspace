@@ -8,8 +8,9 @@ const password = ref("");
 const remember = ref(false);
 const notice = ref("");
 
-function onSubmit() {
-  notice.value = "This login form is a layout preview. Sign-in is not connected yet.";
+async function onSubmit() {
+  notice.value = "";
+  await navigateTo("/dashboard");
 }
 </script>
 
