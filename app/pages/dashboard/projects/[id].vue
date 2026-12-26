@@ -18,6 +18,9 @@ const generating = computed(() => project.value?.status === "processing");
 const failed = computed(() => project.value?.status === "failed");
 const percent = ref(1);
 const downloadNotice = ref("");
+const instruction = ref("");
+const refineNotice = ref("");
+const refining = ref(false);
 
 let pollTimer = 0;
 let percentTimer = 0;
@@ -53,7 +56,10 @@ function updatePercent() {
     percent.value = 100;
     return;
   }
-  percent.value = generationPercent(project.value.createdAt, project.value.id);
+  percent.value = generationPercent(
+    project.value.updatedAt || project.value.createdAt,
+    project.value.id,
+  );
 }
 
 async function refreshCredits() {
@@ -103,6 +109,45 @@ async function downloadResult() {
     project.value.resultUrl,
     "feelgoodspace-" + project.value.style.toLowerCase() + "-" + project.value.id + ".jpg",
   );
+}
+
+async function fineTune() {
+  refineNotice.value = "";
+
+  if (!project.value || generating.value || refining.value) return;
+
+  const nextInstruction = instruction.value.trim();
+  if (!nextInstruction) {
+    refineNotice.value = "Describe how you want to fine-tune this picture.";
+    return;
+  }
+
+  if (credits.value < 1) {
+    refineNotice.value = "You need 1 credit to fine-tune this picture.";
+    return;
+  }
+
+  refining.value = true;
+
+  try {
+    const response = await $fetch("/api/projects/" + project.value.id + "/refine", {
+      method: "POST",
+      body: { instruction: nextInstruction },
+    });
+    credits.value = response.credits ?? credits.value;
+    data.value = { project: response.project };
+    instruction.value = "";
+    startWatching();
+  } catch (error) {
+    refineNotice.value =
+      error?.data?.statusMessage ||
+      error?.statusMessage ||
+      "Could not fine-tune this picture. Your credit was returned if it had been used.";
+    await refreshCredits();
+    await refresh();
+  } finally {
+    refining.value = false;
+  }
 }
 
 onMounted(() => {
@@ -184,7 +229,11 @@ watch(
           />
         </div>
         <p class="mt-4 text-lg text-muted-foreground">
-          Creating the {{ project.style }} redesign from your photo.
+          {{
+            project.resultUrl
+              ? "Fine-tuning this room from your instruction."
+              : "Creating the " + project.style + " redesign from your photo."
+          }}
         </p>
       </section>
 
@@ -193,19 +242,51 @@ watch(
         <NuxtLink to="/dashboard/new" class="ml-2 underline">Try another preview</NuxtLink>
       </p>
 
-      <button
-        v-else-if="project.resultUrl"
-        type="button"
-        class="mt-8 block w-full overflow-hidden rounded-[1.6rem] border border-border bg-card text-left shadow-soft transition hover:border-primary/40"
-        @click="downloadResult"
-      >
-        <img
-          :src="project.resultUrl"
-          :alt="project.style + ' redesigned room'"
-          class="mx-auto max-h-[80vh] w-full object-contain bg-[#f7f1e6]"
-        />
-        <span class="block px-4 py-3 text-base text-muted-foreground">New image · Click to download</span>
-      </button>
+      <template v-else-if="project.resultUrl">
+        <button
+          type="button"
+          class="mt-8 block w-full overflow-hidden rounded-[1.6rem] border border-border bg-card text-left shadow-soft transition hover:border-primary/40"
+          @click="downloadResult"
+        >
+          <img
+            :src="project.resultUrl"
+            :alt="project.style + ' redesigned room'"
+            class="mx-auto max-h-[80vh] w-full object-contain bg-[#f7f1e6]"
+          />
+          <span class="block px-4 py-3 text-base text-muted-foreground">New image · Click to download</span>
+        </button>
+
+        <form class="mt-6 rounded-[1.4rem] border border-border bg-card p-5 shadow-soft" @submit.prevent="fineTune">
+          <label for="fine-tune-instruction" class="text-base font-medium">Fine-tune this picture</label>
+          <p class="mt-2 text-base text-muted-foreground">
+            Describe the change you want. Each fine-tune uses 1 credit.
+          </p>
+          <textarea
+            id="fine-tune-instruction"
+            v-model="instruction"
+            rows="4"
+            maxlength="500"
+            class="mt-4 w-full rounded-xl border border-border bg-background px-4 py-3 text-base outline-none transition focus:border-primary"
+            placeholder="Example: make the sofa lighter and add a warmer rug."
+            :disabled="refining || credits < 1"
+          />
+          <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-base text-muted-foreground">{{ credits }} credits left</p>
+            <button
+              type="submit"
+              class="inline-flex h-12 items-center justify-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+              :disabled="refining || credits < 1"
+            >
+              {{ refining ? "Starting…" : "Fine-tune · 1 credit" }}
+            </button>
+          </div>
+          <p v-if="credits < 1" class="mt-3 text-base text-primary">
+            You need 1 credit to fine-tune this picture.
+            <NuxtLink to="/dashboard/settings" class="ml-2 underline">Buy credits</NuxtLink>
+          </p>
+          <p v-else-if="refineNotice" class="mt-3 text-base text-primary">{{ refineNotice }}</p>
+        </form>
+      </template>
 
       <p v-if="downloadNotice" class="mt-3 text-base text-primary">{{ downloadNotice }}</p>
     </template>

@@ -5,7 +5,7 @@ export default defineEventHandler(async (event) => {
   const { data, error } = await supabase
     .from("projects")
     .select(
-      "id, user_id, style, status, original_path, result_path, width, height, aspect_ratio, created_at",
+      "id, user_id, style, status, original_path, result_path, width, height, aspect_ratio, created_at, updated_at",
     )
     .eq("user_id", user.id)
     .in("status", ["completed", "processing"])

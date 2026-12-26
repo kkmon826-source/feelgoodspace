@@ -128,7 +128,7 @@ export default defineEventHandler(async (event) => {
       aspect_ratio: aspectRatio,
     })
     .select(
-      "id, user_id, style, status, original_path, result_path, width, height, aspect_ratio, created_at",
+      "id, user_id, style, status, original_path, result_path, width, height, aspect_ratio, created_at, updated_at",
     )
     .single();
 
@@ -154,7 +154,7 @@ export default defineEventHandler(async (event) => {
       .update({ original_path: originalPath })
       .eq("id", created.id)
       .select(
-        "id, user_id, style, status, original_path, result_path, width, height, aspect_ratio, created_at",
+        "id, user_id, style, status, original_path, result_path, width, height, aspect_ratio, created_at, updated_at",
       )
       .single();
 

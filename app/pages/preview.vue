@@ -34,6 +34,8 @@ const styleName = computed(() => selectedStyle.value || "Minimalist");
 const resultSrc = computed(() => styleResults[styleName.value] || styleResults.Minimalist);
 
 let scanFrame = 0;
+let potentialFrame = 0;
+let potentialHold = 0;
 let pricingTimer = 0;
 
 function clearPricingTimer() {
@@ -152,6 +154,47 @@ async function buildOutlines() {
   }
 }
 
+function stopPotential() {
+  if (potentialHold) {
+    window.clearTimeout(potentialHold);
+    potentialHold = 0;
+  }
+  if (potentialFrame) {
+    window.cancelAnimationFrame(potentialFrame);
+    potentialFrame = 0;
+  }
+}
+
+function animatePotential(target) {
+  stopPotential();
+  potential.value = 0;
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion) {
+    potential.value = target;
+    return;
+  }
+
+  const duration = 900;
+  potentialHold = window.setTimeout(() => {
+    potentialHold = 0;
+    const started = performance.now();
+
+    const tick = (now) => {
+      const progress = Math.min(1, (now - started) / duration);
+      potential.value = Math.round(progress * target);
+      if (progress < 1) {
+        potentialFrame = window.requestAnimationFrame(tick);
+        return;
+      }
+      potential.value = target;
+      potentialFrame = 0;
+    };
+
+    potentialFrame = window.requestAnimationFrame(tick);
+  }, 350);
+}
+
 function runScan() {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduceMotion) {
@@ -184,13 +227,15 @@ onMounted(async () => {
   if (!selectedStyle.value) {
     selectedStyle.value = "Minimalist";
   }
-  potential.value = 90 + Math.floor(Math.random() * 11);
+  potential.value = 0;
+  animatePotential(90 + Math.floor(Math.random() * 11));
   runScan();
   await buildOutlines();
 });
 
 onBeforeUnmount(() => {
   if (scanFrame) window.cancelAnimationFrame(scanFrame);
+  stopPotential();
   clearPricingTimer();
 });
 </script>
@@ -204,7 +249,7 @@ onBeforeUnmount(() => {
         <p class="mt-3 max-w-2xl text-lg leading-8 text-muted-foreground">
           {{ scanning ? "Scanning the room outline from top to bottom." : "Compare the original photo with the styled result." }}
         </p>
-        <p v-if="potential" class="mt-3 text-lg font-medium text-foreground">
+        <p class="mt-3 text-lg font-medium text-foreground">
           Potential {{ potential }}
         </p>
       </div>

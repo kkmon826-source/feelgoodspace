@@ -15,6 +15,7 @@ export type ProjectRecord = {
   height: number | null;
   aspect_ratio: string | null;
   created_at: string;
+  updated_at: string;
 };
 
 export type ProjectPayload = {
@@ -25,6 +26,7 @@ export type ProjectPayload = {
   height: number | null;
   aspectRatio: string | null;
   createdAt: string;
+  updatedAt: string;
   originalUrl: string | null;
   resultUrl: string | null;
 };
@@ -68,8 +70,27 @@ export async function toProjectPayload(project: ProjectRecord): Promise<ProjectP
     height: project.height,
     aspectRatio: project.aspect_ratio,
     createdAt: project.created_at,
+    updatedAt: project.updated_at,
     originalUrl,
     resultUrl,
+  };
+}
+
+export async function downloadRoomImage(path: string) {
+  const admin = createAdminSupabaseClient();
+  const { data, error } = await admin.storage.from(ROOM_IMAGES_BUCKET).download(path);
+
+  if (error || !data) {
+    console.error("Could not download room image", error?.message);
+    throw createError({
+      statusCode: 500,
+      statusMessage: "Could not load the current room image",
+    });
+  }
+
+  return {
+    buffer: Buffer.from(await data.arrayBuffer()),
+    mime: data.type || "image/jpeg",
   };
 }
 
@@ -98,7 +119,7 @@ export async function loadOwnedProject(event: H3Event, projectId: string, userId
   const { data, error } = await supabase
     .from("projects")
     .select(
-      "id, user_id, style, status, original_path, result_path, width, height, aspect_ratio, created_at",
+      "id, user_id, style, status, original_path, result_path, width, height, aspect_ratio, created_at, updated_at",
     )
     .eq("id", projectId)
     .eq("user_id", userId)
